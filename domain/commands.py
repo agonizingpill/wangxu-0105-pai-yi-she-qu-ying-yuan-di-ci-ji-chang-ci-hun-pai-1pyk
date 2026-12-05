@@ -1,5 +1,5 @@
 """Expose independent programming, observed constraints and printed suggestion actions."""
-from domain import audience, curation, programming, sensory_review, shortlist_release
+from domain import audience, curation, programming, routes, sensory_review, shortlist_release
 
 ANY=("admin","operator","viewer")
 STAFF=("admin","operator")
@@ -27,8 +27,13 @@ OPERATIONS={
     "public-shortlist":wrap(shortlist_release.visible,ANY),"discard-shortlist":wrap(shortlist_release.discard,STAFF),
     "rehearsal-queue":wrap(sensory_review.rehearsal_queue,STAFF),"programming-mix":wrap(curation.programming_mix,STAFF),
     "recent-shortlist":wrap(shortlist_release.most_recent_sheet,STAFF),"issued-sheets":wrap(shortlist_release.history,STAFF),"circulation-report":wrap(shortlist_release.circulation_report,STAFF),
+    "set-walk-time":wrap(routes.set_walk,ADMIN),"walking-times":wrap(routes.walking_times,ANY),
+    "create-route":wrap(routes.create,STAFF),"amend-route":wrap(routes.amend,STAFF),
+    "check-ticket":wrap(routes.admit,STAFF),"close-route":wrap(routes.close,STAFF),
+    "route-card":wrap(routes.describe,STAFF),"route-board":wrap(routes.board,STAFF),
+    "public-route":wrap(routes.visible,ANY),
 }
 NO_REPLAY=frozenset(name for name in OPERATIONS if name in {
     "public-calendar","rehearsal-card","rehearsal-log","repeat-monitor","audience-summary",
-    "rehearsal-queue","programming-mix","recent-shortlist","compare-shortlist","curation-summary","showing-explanation","public-shortlist","issued-sheets","circulation-report",
+    "rehearsal-queue","programming-mix","recent-shortlist","compare-shortlist","curation-summary","showing-explanation","public-shortlist","issued-sheets","circulation-report","walking-times","route-card","route-board","public-route",
 })

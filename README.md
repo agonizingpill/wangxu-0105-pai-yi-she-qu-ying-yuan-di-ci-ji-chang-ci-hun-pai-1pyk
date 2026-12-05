@@ -4,7 +4,7 @@
 
 | 身份 | 操作 |
 |---|---|
-| admin | 发放或撤许可、批准更版、签名单 |
+| admin | 发放或撤许可、批准更版、签名单、登记厅间步行时间 |
 | operator | 试映复查、分组偏好、候选与反馈 |
 | viewer | 读已公布节目和授权名单 |
 
@@ -15,6 +15,7 @@
 5. FOG-18 的二版改档暂不发出，原建议保持可签。
 6. 场次授权收回后，仅该片从用户名单即时撤除，原纸单仍可追溯。
 7. 记录观众选择，将反馈加入该观众的主题平滑统计。
+8. 连看路线按时钟排序、换厅留够步行时间；改档只重排未进场场次，验过的照留、换掉的拒验。
 
 ## 使用
 
@@ -29,4 +30,4 @@ docker compose up -d --build --wait
 
 网关通过 `POST /session` 收 `role` 和 `password`，演示密码为 `admin-demo`、`operator-demo`、`viewer-demo`。以令牌通过 `POST /commands/<command>` 执行操作。 `GET /health` 查服务，`python3 -m app commands --role operator` 列命令。
 
-全部模块用 Python 3.11.2 标准库。SQLite 保存排片版本、试映、观众同意、名单与反馈。参见 [放映流程](docs/screening-revisions.md)、[混排解释](docs/quiet-ranking.md) 与 [名单回收](docs/shortlist-lifecycle.md)。MIT License。
+全部模块用 Python 3.11.2 标准库。SQLite 保存排片版本、试映、观众同意、名单与反馈。参见 [放映流程](docs/screening-revisions.md)、[混排解释](docs/quiet-ranking.md)、[名单回收](docs/shortlist-lifecycle.md) 与 [连看路线](docs/viewing-routes.md)。MIT License。

@@ -1,7 +1,7 @@
 """Prepare the fictional Reed Hall screening program and audience controls."""
 from runtime.errors import BusinessError
 
-from domain import curation, programming, shortlist_release
+from domain import curation, programming, routes, shortlist_release
 
 AUDIENCE="REED-GUEST"
 AS_OF=17500
@@ -15,10 +15,13 @@ PERFORMANCES=(
 
 
 def seed(conn):
-    conn.executemany(
-        "INSERT OR IGNORE INTO cinema_halls VALUES(?,?,?,?)",
+    conn.executemany("INSERT OR IGNORE INTO cinema_halls VALUES(?,?,?,?)",
         [("HALL-A","芦苇厅",20,"step_free"),("HALL-B","水架厅",28,"step_free"),("HALL-C","楼梯厅",18,"steps")],
     )
+    conn.executemany("INSERT OR IGNORE INTO cinema_walks VALUES(?,?,?)",
+                     [("HALL-A","HALL-B",90),("HALL-B","HALL-A",90),
+                      ("HALL-A","HALL-C",150),("HALL-C","HALL-A",150),
+                      ("HALL-B","HALL-C",120),("HALL-C","HALL-B",120)])
     for showing,asset,title,theme,venue,start,end,setup,db,lux in PERFORMANCES:
         conn.execute("INSERT OR IGNORE INTO licensed_films VALUES(?,?,?,?)",
                      (asset,title,theme,10))
@@ -47,11 +50,16 @@ def seed(conn):
         [(f"CH-N{i}",AUDIENCE,"nature",int(i<8)) for i in range(10)]+
         [(f"CH-L{i}",AUDIENCE,"letters",int(i<7)) for i in range(10)],
     )
-    return {"published_showings":len(PERFORMANCES),"audiences":1,"rehearsals":len(PERFORMANCES)}
+    return {"published_showings":len(PERFORMANCES),"audiences":1,"rehearsals":len(PERFORMANCES),
+            "walking_pairs":6}
 
 
 def demo(conn):
     found=curation.create(conn,{"draft":"QUIET-FIRST","audience":AUDIENCE,"as_of":AS_OF,"max_items":3})
+    arranged=routes.create(conn,{"route":"ROUTE-FIRST","audience":AUDIENCE,"as_of":AS_OF,"max_stops":3})
+    amended=routes.amend(conn,{"route":"ROUTE-FIRST","version":1,"as_of":19420,"admissions":[
+        {"showing":"FOG-18","ticket":"TICKET-FOG","checked_at":18010,
+         "reported_venue":"HALL-B","reported_at":19400}]})
     moved=programming.stage(conn,{"showing":"FOG-18","previous_version":1,"venue":"HALL-A",
                  "permit":"RIGHT-FOG-FILM","starts":18100,"ends":19000,"volume_cap":57,
                  "moving_light":False,"intermission":False,"arrangement":"gentle"})
@@ -59,10 +67,17 @@ def demo(conn):
     sheet=shortlist_release.issue(conn,{"draft":"QUIET-FIRST","issue":"SHEET-FIRST","proof":"RIVER-PAGE1","as_of":AS_OF})
     programming.retract_right(conn,{"permit":"RIGHT-FOG-FILM","version":1,"reason":"示例片权收回"})
     current=shortlist_release.visible(conn,{"issue":"SHEET-FIRST","as_of":AS_OF})
+    live=routes.visible(conn,{"route":"ROUTE-FIRST","as_of":19430})
     error=""
     try:
         shortlist_release.issue(conn,{"draft":"QUIET-FIRST","issue":"SHEET-SECOND","proof":"RIVER-PAGE2","as_of":AS_OF})
     except BusinessError as exc:
         error=str(exc)
     return {"original":found,"staged_revision":moved["version"],"draft_stayed_current":not unchanged["stale"],
-            "issued":sheet["issue"]["code"],"after_right_revoked":current,"double_issue_guard":error}
+            "issued":sheet["issue"]["code"],"after_right_revoked":current,"double_issue_guard":error,
+            "route_planned":[stop["showing"] for stop in arranged["stops"]],
+            "route_amended":[(stop["showing"],stop["validated"]) for stop in amended["stops"]],
+            "route_replaced":[(item["showing"],item["reason"]) for item in amended["replaced"]],
+            "route_after_amendment":{"stops":[stop["showing"] for stop in live["stops"]],
+                                     "validated":[stop["showing"] for stop in live["stops"] if stop["validated"]],
+                                     "replaced":live["replaced"],"status":live["status"]}}
